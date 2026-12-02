@@ -1,0 +1,109 @@
+The following are Kc7 lab cases I did.
+---------------------------------------------------------------------------------
+# KC7 Case 1: A Rap Beef: An Intro to Security Investigations
+
+I investigated a themed scenario involving rival hip-hop artists. I used key cybersecurity investigation skills and KQL query skills to identify suspicious communications and activities, analyzing internal messages to track unauthorized exchanges and uncover patterns. This exercise reinforced critical skills in data analysis, threat detection, and the application of cybersecurity principles in unconventional contexts.
+
+## Scenario
+Two rappers Dwake and Present had beef with each other one of them sends hackers to steal dirty secrets from the other guy's label organization. The goal is to investigate and find out who infiltrated, how and what they stole using kql queries.
+
+## Data sources
+Email, Employees, OutboundNetworkEvents, InboundNetworkEvents, AuthenticationEvents, PassiveDNS
+
+## Investigation
+
+1. [What I looked for first]
+
+[First Step]   
+KQL
+  
+[query]
+   Employees
+| where role == "CEO"
+  
+[What it showed]
+Isolated the name of the CEO among Employee logs from the Employee Table.
+
+2. [Next step]
+  KQL
+   
+[query]
+   InboundNetworkEvents
+| where timestamp between (datetime("2024-04-10T00:00:00") .. datetime("2024-04-11T00:00:00"))
+| where src_ip has "18.66.52.227"
+| project src_ip, url
+   
+[What it showed]
+What the suspicious ip was searching for in the label's website based on the inbound network event logs as well as attempt to reset password. Seems to have found out Dwake's email and answers to password reset questions. The answers to which according to the briefing Dwake mentioned in his recent rap battle against Present.
+
+2. [Next step]
+  KQL
+   
+[query]
+PassiveDns
+| where ip == "18.66.52.227"
+
+[What it showed]
+Domain associated with the particular IP.
+
+[Next Step]
+KQL
+
+[query 1]
+Email
+| where link has "betterlyrics4u.com"
+
+[query 2]
+let _targets = Email
+| where link has "betterlyrics4u.com"
+| distinct recipient;
+Employees
+| where email_addr in (_targets)
+
+[What it showed]
+Information about the emails sent to employees (mainly rappers) linking to the domain associated with the suspicious IP. Also shows Dwake received it.
+
+2[Next step]
+
+KQL
+
+[query 1]
+
+OutboundNetworkEvents
+| where url == "http://betterlyrics4u.com/share/online/published/enter"
+| where src_ip == "10.10.0.5"
+
+[query 2]
+
+AuthenticationEvents
+| where username == "dwaudrey"
+| where src_ip == "18.66.52.227"
+
+[query 3]
+InboundNetworkEvents
+| where timestamp between (datetime("2024-04-12T00:00:00") .. datetime("2024-05-01T00:00:00"))
+| where url has "dwaudrey" 
+| where src_ip has "18.66.52.227"
+
+[What it shows]
+Using Dwake's ip address we can track his outbound network and filter the suspicious domain. The Second query tracks the suspicious ip's login into Dwake's account afterwards which seems successful.
+Query 3 is shows the adversary looking for Dwake's secrets.
+
+##MITRE
+- T1589: Gather Victim Identity Information (personal details from public sources)
+- T1566.002: Phishing: Spearphishing Link
+- T1078: Valid Accounts (login with stolen credentials)
+
+## Findings and Verdict
+Who was responsible - Email by the name Ghost Writer and IP that goes by 18.66.52.227 linking to domain betterlyrics4u.com 
+What happened - Initially adversary attempted to reset Dwake's password. Second time around as controversy exploded Dwake fell for a phishing link and the adversary accessed his sensitive info especially his Dwake's dirty secrets zip folder.
+
+## What Next
+
+-Block the suspecious IP, the domain and the emails linked to the domain.
+-Have Dwake change credentials and encrypt files where possible.
+- Check all employee records that recieved email from the suspecious ip, email or linked with the domain.
+- Have the other employees reset their credentials and encrypt the files where possible.
+-Report the incident for investigation.
+-Run an awareness campain on phishing and not giving out sensitive information in public.
+
