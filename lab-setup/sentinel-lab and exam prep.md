@@ -6,9 +6,9 @@ Setup was an Azure subscription running Microsoft Sentinel, onboarded into Micro
 1. Getting the lab deployed
 
 It took six goes.
-First I couldn't find the deploy button on the repo page. Then the sign-in failed with AADSTS50058: login_required. Fixed that and hit AADSTS135016: FIDO sign-in is disabled via policy. Got past that and the resource group refused me: "You don't have authorization to perform action 'Microsoft.Resources/deployments/validate/action'", which turned out to be a permissions problem on the subscription rather than anything to do with the template. Then the deployment failed because my trial wasn't allowed in the region I'd picked. When I went to change the region, the form kept filling in the old one even after I'd deleted the workspace and made a fresh one somewhere else.
-It deployed in the end. Sentinel then refused to do anything useful until I onboarded it to Defender XDR, which the error message did not make obvious.
-The sample data also didn't turn up when I expected. For a while only one table had anything in it at all. The rest arrived later, after I enabled UEBA, including a custom log table I wasn't expecting.
+First I couldn't find the deploy button on the repo page. Then the sign-in failed with AADSTS50058: login_required. Fixed that and hit AADSTS135016: FIDO sign-in is disabled via policy. Got past that and the resource group refused me: "You don't have authorization to perform action 'Microsoft.Resources/deployments/validate/action'", which turned out to be a permissions problem on the subscription rather than anything to do with the template. Then the deployment failed because my trial wasn't allowed in the region I'd picked. When I went to change the region in azure, the form kept filling in the old one even after I'd deleted the workspace and made a fresh one somewhere else.
+It deployed in the end. Sentinel then refused to do anything useful until I onboarded it to Defender, which the error message did not make obvious.
+The sample data also didn't turn up when I expected. For a while only one table had anything in it at all. The rest arrived later, after I enabled UEBA, including a custom log tables I wasn't expecting.
 
 2. Detection engineering in Sentinel
 
@@ -19,7 +19,7 @@ I also created a watchlist and pulled from it with _GetWatchlist(), enabled UEBA
 3. Hunting with KQL
 
 The operators I used: take, count, project, where, summarize count() by, order by, distinct, getschema. I read about several others while working through practice assessments.
-What I took from writing them was the behaviour you only notice when a query returns the wrong thing. contains matches substrings while has matches whole terms, so swapping one for the other changes your result set substantially. bin() buckets timestamps so you can group by interval. A TimeGenerated > ago() filter still matters even with the portal's time picker, because the picker doesn't follow a query into a saved rule.
+What I took from writing them was the behaviour you only notice when a query returns the wrong thing. 'contains' matches substrings while 'has' matches whole terms, so swapping one for the other changes your result set substantially. bin() buckets timestamps so you can group by interval. A TimeGenerated > ago() filter still matters even with the portal's time picker, because the picker doesn't follow a query into a saved rule.
 A good share of my time went on debugging. "Operator source expression should be table or column" almost always meant I'd left a pipe where a table name should be. Several early failures were me querying tables that existed perfectly well but held no data, which looks identical to a broken query until you check.
 
 4. Working through the portals
